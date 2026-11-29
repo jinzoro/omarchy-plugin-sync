@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "jinzoro.plugin-sync",
+  "name": "Plugin Sync",
+  "version": "1.0.0",
+  "author": "jinzoro",
+  "license": "MIT",
+  "description": "Export and import your third-party Omarchy plugins in one portable plugins.json file.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "activation": "on-demand",
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Plugin Sync",
+    "description": "Move your third-party plugins to another machine",
+    "category": "System",
+    "aliases": ["plugin sync", "pluginsync", "sync plugins"],
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": {},
+    "schema": []
+  }
+}
