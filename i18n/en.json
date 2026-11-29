@@ -19,6 +19,8 @@
   "installed.empty.body": "Plugins beginning with omarchy. are built in and are never exported.",
   "installed.author": "by %1",
   "installed.version": "v%1 · %2",
+  "installed.badge.enabled": "Enabled",
+  "installed.badge.disabled": "Off",
   "installed.portable": "Portable",
   "installed.local": "Not portable",
   "export.title": "Save your plugin list",
