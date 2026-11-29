@@ -33,11 +33,47 @@ def strip_comments(raw):
     return COMMENT.sub(lambda match: "" if match.group().startswith("//") else match.group(), raw)
 
 
+def loads_jsonc(raw):
+    """Parse JSONC with trailing commas, without touching commas inside strings."""
+    cleaned = strip_comments(raw)
+    result = []
+    in_string = False
+    escaped = False
+    index = 0
+    while index < len(cleaned):
+        char = cleaned[index]
+        if in_string:
+            result.append(char)
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+            index += 1
+            continue
+        if char == '"':
+            in_string = True
+            result.append(char)
+            index += 1
+            continue
+        if char == ",":
+            lookahead = index + 1
+            while lookahead < len(cleaned) and cleaned[lookahead].isspace():
+                lookahead += 1
+            if lookahead < len(cleaned) and cleaned[lookahead] in "}]":
+                index += 1
+                continue
+        result.append(char)
+        index += 1
+    return json.loads("".join(result))
+
+
 def render(raw, enabled):
     base = BLOCK.sub("", raw)
     if not enabled:
         return base
-    block = START + '  "jinzoro.plugin-sync": ' + json.dumps(ENTRY, ensure_ascii=False) + ",\n" + END
+    block = START + '  "jinzoro.plugin-sync": ' + json.dumps(ENTRY, ensure_ascii=False) + "\n" + END
     close = base.rfind("}")
     if close < 0:
         raise ValueError("The Omarchy menu file has no closing brace.")
@@ -62,7 +98,7 @@ def main(argv):
             print(json.dumps({"enabled": has_block}))
             return 0
         result = render(raw, action == "enable")
-        json.loads(strip_comments(result))
+        loads_jsonc(result)
         if result == raw:
             print(json.dumps({"enabled": has_block}))
             return 0
