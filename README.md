@@ -15,8 +15,31 @@ The icon appears in the bar's right section. Open it from the bar or from
 Super+Space → **Plugin Sync**. To add that menu entry yourself:
 
 ```bash
-python3 bin/setup-menu.py enable     # disable / status also work
+python3 ~/.config/omarchy/plugins/jinzoro.plugin-sync/bin/setup-menu.py enable
+# disable / status also work
 ```
+
+## Remove
+
+```bash
+python3 ~/.config/omarchy/plugins/jinzoro.plugin-sync/bin/setup-menu.py disable
+omarchy plugin disable jinzoro.plugin-sync
+omarchy plugin remove jinzoro.plugin-sync
+```
+
+The menu script edits only its guarded block and leaves a `.bak.plugin-sync`
+backup. An exported `plugins.json` is a separate file in your home folder and
+is not deleted on removal.
+
+## Dependencies
+
+- Omarchy Quattro shell CLI (`omarchy`, `omarchy-shell`)
+- Python 3 standard library
+- `git` for reading local checkouts and optional commit pinning
+- `wl-copy` / `wl-paste` for clipboard copy/paste
+
+The helper makes no network requests of its own; the only clone is performed by
+the official `omarchy plugin add` command.
 
 ## Usage
 
