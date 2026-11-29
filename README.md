@@ -3,12 +3,12 @@
 Move your third-party Omarchy shell plugins to another machine with one portable
 `plugins.json` file. Built-in `omarchy.*` plugins are never exported or imported.
 
+![Plugin Sync panel](preview.png)
+
 ## Install
 
-Once this repo is published:
-
 ```bash
-omarchy plugin add <repo-url> --enable
+omarchy plugin add https://github.com/jinzoro/omarchy-plugin-sync.git --enable
 ```
 
 The icon appears in the bar's right section. Open it from the bar or from
