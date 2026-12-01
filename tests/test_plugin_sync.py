@@ -151,10 +151,13 @@ class ImportTests(unittest.TestCase):
         code = self.run_import()
         self.assertEqual(code, 2)  # one failure reported
         adds = [call for call in self.calls if call[:3] == ["omarchy", "plugin", "add"]]
+        enables = [call for call in self.calls if call[:3] == ["omarchy", "plugin", "enable"]]
         self.assertEqual(len(adds), 3)
-        self.assertIn("--enable", adds[0])
+        # No --enable on add anymore; enable is a separate command
+        self.assertNotIn("--enable", adds[0])
         self.assertNotIn("--enable", adds[1])
-        self.assertIn("--enable", adds[2])
+        self.assertNotIn("--enable", adds[2])
+        self.assertEqual(len(enables), 2)  # only enabled plugins get enable command
         summary = [event for event in self.events if event.get("event") == "summary"][0]
         self.assertEqual((summary["installed"], summary["failed"]), (2, 1))
         statuses = [event["status"] for event in self.events if event.get("event") == "progress"]
