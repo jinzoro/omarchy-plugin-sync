@@ -457,9 +457,10 @@ def cmd_import(args):
             emit({"event": "progress", "id": row["id"], "status": "skipped", "reason": row["reason"]})
             continue
         emit({"event": "progress", "id": row["id"], "status": "installing", "reason": ""})
+        target = plugins_dir() / row["id"]
+
+        # Build the install command (without --enable initially)
         command = ["omarchy", "plugin", "add", row["gitUrl"], "--yes"]
-        if row["enabled"]:
-            command.append("--enable")
         result = run(command, check=False, timeout=240)
         if result.returncode != 0:
             lines = [line for line in (result.stderr or result.stdout or "").splitlines() if line.strip()]
@@ -468,8 +469,8 @@ def cmd_import(args):
             emit({"event": "progress", "id": row["id"], "status": "failed", "reason": reason})
             continue
 
-        target = plugins_dir() / row["id"]
-        if args.pin:
+        # If pinning is requested, checkout the specific commit before enabling
+        if args.pin and row["commit"]:
             check = run(["git", "-C", str(target), "cat-file", "-e", row["commit"] + "^{commit}"],
                         check=False, timeout=20)
             if check.returncode != 0:
@@ -484,6 +485,18 @@ def cmd_import(args):
                 else:
                     emit({"event": "progress", "id": row["id"], "status": "warning",
                           "reason": "Could not check out the saved commit"})
+
+        # Now enable the plugin if requested (after pinning, if applicable)
+        if row["enabled"]:
+            enable_command = ["omarchy", "plugin", "enable", row["id"]]
+            enable_result = run(enable_command, check=False, timeout=60)
+            if enable_result.returncode != 0:
+                lines = [line for line in (enable_result.stderr or enable_result.stdout or "").splitlines() if line.strip()]
+                reason = text(lines[-1] if lines else "could not enable plugin")
+                failed += 1
+                emit({"event": "progress", "id": row["id"], "status": "failed", "reason": reason})
+                continue
+
         installed += 1
         emit({"event": "progress", "id": row["id"], "status": "installed", "reason": ""})
 

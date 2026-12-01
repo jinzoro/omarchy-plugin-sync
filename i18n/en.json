@@ -39,6 +39,7 @@
   "import.restoreLayout": "Restore bar layout positions",
   "import.security.title": "Plugins are unsandboxed code",
   "import.security.body": "Importing installs code that runs inside your shell. Only continue with repositories you trust.",
+  "import.security.gitInfo": "Git: %1 (commit %2)",
   "import.previewTitle": "Preview",
   "import.previewEmpty": "Choose a plugins.json file, then run Dry run to see what would happen.",
   "import.progressTitle": "Progress",
