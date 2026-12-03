@@ -59,7 +59,9 @@ Panel {
   property int consumedLines: 0
   property bool fieldFocused: false
 
-  readonly property var actionNames: ["refresh", "export", "import", "dryRun"]
+  readonly property var actionNames: root.tab === "export" ? ["refresh", "export"]
+    : root.tab === "import" ? ["refresh", "import", "dryRun"]
+    : ["refresh"]
   readonly property int rowCount: root.tab === "installed" ? root.rows.length
     : root.tab === "import" && root.progressRows.length > 0 ? root.progressRows.length
     : root.previewRows.length
@@ -102,6 +104,7 @@ Panel {
   function selectTab(name) {
     root.tab = name
     root.selectedIndex = 0
+    root.actionIndex = 0
     root.focusZone = "tabs"
   }
 
@@ -473,26 +476,30 @@ Panel {
             Button {
               text: strings.t("action.refresh")
               bordered: true
-              hasCursor: root.focusZone === "actions" && root.actionIndex === 0
-              onClicked: { root.focusZone = "actions"; root.actionIndex = 0; root.triggerAction("refresh") }
+              visible: true
+              hasCursor: root.focusZone === "actions" && root.actionIndex === root.actionNames.indexOf("refresh")
+              onClicked: { root.focusZone = "actions"; root.actionIndex = root.actionNames.indexOf("refresh"); root.triggerAction("refresh") }
             }
             Button {
               text: strings.t("action.export")
               bordered: true
-              hasCursor: root.focusZone === "actions" && root.actionIndex === 1
-              onClicked: { root.focusZone = "actions"; root.actionIndex = 1; root.triggerAction("export") }
+              visible: root.tab === "export"
+              hasCursor: root.focusZone === "actions" && root.actionIndex === root.actionNames.indexOf("export")
+              onClicked: { root.focusZone = "actions"; root.actionIndex = root.actionNames.indexOf("export"); root.triggerAction("export") }
             }
             Button {
               text: strings.t("action.import")
               bordered: true
-              hasCursor: root.focusZone === "actions" && root.actionIndex === 2
-              onClicked: { root.focusZone = "actions"; root.actionIndex = 2; root.triggerAction("import") }
+              visible: root.tab === "import"
+              hasCursor: root.focusZone === "actions" && root.actionIndex === root.actionNames.indexOf("import")
+              onClicked: { root.focusZone = "actions"; root.actionIndex = root.actionNames.indexOf("import"); root.triggerAction("import") }
             }
             Button {
               text: strings.t("action.dryRun")
               bordered: true
-              hasCursor: root.focusZone === "actions" && root.actionIndex === 3
-              onClicked: { root.focusZone = "actions"; root.actionIndex = 3; root.triggerAction("dryRun") }
+              visible: root.tab === "import"
+              hasCursor: root.focusZone === "actions" && root.actionIndex === root.actionNames.indexOf("dryRun")
+              onClicked: { root.focusZone = "actions"; root.actionIndex = root.actionNames.indexOf("dryRun"); root.triggerAction("dryRun") }
             }
           }
         }
@@ -1060,14 +1067,42 @@ Panel {
             font.pixelSize: Style.font.body
             wrapMode: Text.Wrap
           }
-          Text {
+          ColumnLayout {
             Layout.fillWidth: true
-            textFormat: Text.PlainText
-            text: strings.t("import.security.gitInfo")
-            color: root.foreground
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.bodySmall
-            wrapMode: Text.Wrap
+            spacing: Style.space(6)
+
+            Repeater {
+              model: root.previewRows
+
+              delegate: ColumnLayout {
+                required property var modelData
+                visible: modelData.action === "install"
+                Layout.fillWidth: true
+                spacing: 0
+
+                Text {
+                  Layout.fillWidth: true
+                  textFormat: Text.PlainText
+                  text: Model.clean(modelData.id || modelData.name, 120)
+                  color: root.foreground
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.bodySmall
+                  font.bold: true
+                  elide: Text.ElideRight
+                }
+                Text {
+                  Layout.fillWidth: true
+                  textFormat: Text.PlainText
+                  text: strings.t("import.security.gitInfo")
+                    .arg(Model.clean(modelData.gitUrl, 512))
+                    .arg(Model.clean(modelData.commit, 40))
+                  color: root.dim
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.caption
+                  wrapMode: Text.Wrap
+                }
+              }
+            }
           }
           Row {
             Layout.alignment: Qt.AlignRight

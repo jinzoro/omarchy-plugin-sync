@@ -469,25 +469,35 @@ def cmd_import(args):
             emit({"event": "progress", "id": row["id"], "status": "failed", "reason": reason})
             continue
 
-        # If pinning is requested, checkout the specific commit before enabling
-        if args.pin and row["commit"]:
-            check = run(["git", "-C", str(target), "cat-file", "-e", row["commit"] + "^{commit}"],
-                        check=False, timeout=20)
-            if check.returncode != 0:
-                emit({"event": "progress", "id": row["id"], "status": "warning",
-                      "reason": "Saved commit is not in this repo; using its latest commit"})
+        # If pinning is requested, checkout the specific commit before enabling.
+        # A plugin is only enabled when the requested commit can actually be
+        # verified and checked out; otherwise it stays disabled so an unpinned
+        # checkout can never be activated by this import.
+        pin_verified = True
+        if args.pin:
+            if not row["commit"]:
+                pin_verified = False
             else:
-                checkout = run(["git", "-C", str(target), "checkout", "--detach", "--quiet", row["commit"]],
-                               check=False, timeout=20)
-                if checkout.returncode == 0:
-                    run(["omarchy-shell", "shell", "rescanPlugins"], check=False, timeout=20)
-                    emit({"event": "progress", "id": row["id"], "status": "pinned", "reason": ""})
-                else:
+                check = run(["git", "-C", str(target), "cat-file", "-e", row["commit"] + "^{commit}"],
+                            check=False, timeout=20)
+                if check.returncode != 0:
+                    pin_verified = False
                     emit({"event": "progress", "id": row["id"], "status": "warning",
-                          "reason": "Could not check out the saved commit"})
+                          "reason": "Saved commit is not in this repo; using its latest commit"})
+                else:
+                    checkout = run(["git", "-C", str(target), "checkout", "--detach", "--quiet", row["commit"]],
+                                   check=False, timeout=20)
+                    if checkout.returncode == 0:
+                        run(["omarchy-shell", "shell", "rescanPlugins"], check=False, timeout=20)
+                        emit({"event": "progress", "id": row["id"], "status": "pinned", "reason": ""})
+                    else:
+                        pin_verified = False
+                        emit({"event": "progress", "id": row["id"], "status": "warning",
+                              "reason": "Could not check out the saved commit"})
 
-        # Now enable the plugin if requested (after pinning, if applicable)
-        if row["enabled"]:
+        # Now enable the plugin if requested (after pinning, if applicable).
+        # Never enable when a requested pin could not be verified.
+        if row["enabled"] and pin_verified:
             enable_command = ["omarchy", "plugin", "enable", row["id"]]
             enable_result = run(enable_command, check=False, timeout=60)
             if enable_result.returncode != 0:
