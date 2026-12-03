@@ -1021,8 +1021,24 @@ Panel {
         focus: true
         Keys.priority: Keys.BeforeItem
         Keys.onEscapePressed: root.confirmOpen = false
-        Keys.onReturnPressed: root.runImport()
-        Keys.onEnterPressed: root.runImport()
+        Keys.onReturnPressed: {
+          if (!confirmList.atBottom) {
+            // Scroll the remaining install targets into view before allowing
+            // approval; never start the import while any identity is hidden.
+            confirmList.contentY = Math.min(confirmList.contentY + confirmList.height,
+                                            Math.max(0, confirmList.contentHeight - confirmList.height))
+            return
+          }
+          root.runImport()
+        }
+        Keys.onEnterPressed: {
+          if (!confirmList.atBottom) {
+            confirmList.contentY = Math.min(confirmList.contentY + confirmList.height,
+                                            Math.max(0, confirmList.contentHeight - confirmList.height))
+            return
+          }
+          root.runImport()
+        }
       }
 
       Rectangle {
@@ -1037,7 +1053,7 @@ Panel {
       Rectangle {
         anchors.centerIn: parent
         width: Math.min(parent.width - Style.space(48), Style.space(420))
-        height: confirmColumn.implicitHeight + Style.space(32)
+        height: Math.min(parent.height - Style.space(48), Style.space(560))
         radius: Style.cornerRadius
         color: root.surface
         border.width: 1
@@ -1045,8 +1061,8 @@ Panel {
 
         ColumnLayout {
           id: confirmColumn
-          anchors.centerIn: parent
-          width: parent.width - Style.space(32)
+          anchors.fill: parent
+          anchors.margins: Style.space(16)
           spacing: Style.space(10)
 
           Text {
@@ -1067,39 +1083,56 @@ Panel {
             font.pixelSize: Style.font.body
             wrapMode: Text.Wrap
           }
-          ColumnLayout {
+
+          // Bounded, scrollable list of install targets so every repository
+          // URL and commit SHA stays inspectable before approval.
+          Flickable {
+            id: confirmList
             Layout.fillWidth: true
-            spacing: Style.space(6)
+            Layout.fillHeight: true
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            contentWidth: width
+            contentHeight: confirmListColumn.implicitHeight
 
-            Repeater {
-              model: root.previewRows
+            property bool atBottom: contentHeight <= height
+              || contentY + height >= contentHeight - 2
 
-              delegate: ColumnLayout {
-                required property var modelData
-                visible: modelData.action === "install"
-                Layout.fillWidth: true
-                spacing: 0
+            ColumnLayout {
+              id: confirmListColumn
+              width: confirmList.width
+              spacing: Style.space(6)
 
-                Text {
+              Repeater {
+                model: root.previewRows
+
+                delegate: ColumnLayout {
+                  required property var modelData
+                  visible: modelData.action === "install"
                   Layout.fillWidth: true
-                  textFormat: Text.PlainText
-                  text: Model.clean(modelData.id || modelData.name, 120)
-                  color: root.foreground
-                  font.family: root.fontFamily
-                  font.pixelSize: Style.font.bodySmall
-                  font.bold: true
-                  elide: Text.ElideRight
-                }
-                Text {
-                  Layout.fillWidth: true
-                  textFormat: Text.PlainText
-                  text: strings.t("import.security.gitInfo")
-                    .arg(Model.clean(modelData.gitUrl, 512))
-                    .arg(Model.clean(modelData.commit, 40))
-                  color: root.dim
-                  font.family: root.fontFamily
-                  font.pixelSize: Style.font.caption
-                  wrapMode: Text.Wrap
+                  spacing: 0
+
+                  Text {
+                    Layout.fillWidth: true
+                    textFormat: Text.PlainText
+                    text: Model.clean(modelData.id || modelData.name, 120)
+                    color: root.foreground
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.bodySmall
+                    font.bold: true
+                    elide: Text.ElideRight
+                  }
+                  Text {
+                    Layout.fillWidth: true
+                    textFormat: Text.PlainText
+                    text: strings.t("import.security.gitInfo")
+                      .arg(Model.clean(modelData.gitUrl, 512))
+                      .arg(Model.clean(modelData.commit, 40))
+                    color: root.dim
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.caption
+                    wrapMode: Text.Wrap
+                  }
                 }
               }
             }
