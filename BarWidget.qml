@@ -75,8 +75,16 @@ BarWidget {
     function refresh(): void { root.refresh() }
   }
 
-  implicitWidth: button.implicitWidth
-  implicitHeight: button.implicitHeight
+  // Top/bottom bars lay widgets out horizontally; left/right bars turn the same
+  // slot vertically. BarIconButton already swaps its fixed axis, but the widget
+  // itself must still claim the bar's full thickness across a vertical bar and
+  // the button's own icon slot along it, or neighbouring widgets overlap.
+  // fixedEdge stays exactly as the host sets it, so moving the widget between
+  // sections never makes the icon or its popup jump.
+  readonly property bool verticalBar: vertical
+
+  implicitWidth: verticalBar ? barSize : button.implicitWidth
+  implicitHeight: verticalBar ? button.implicitHeight : barSize
 
   BarIconButton {
     id: button
