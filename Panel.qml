@@ -776,12 +776,14 @@ Panel {
 
             Rectangle {
               Layout.fillWidth: true
+              Layout.preferredHeight: importSecurityColumn.implicitHeight + Style.space(16)
               radius: Style.cornerRadius
               color: Qt.rgba(root.urgent.r, root.urgent.g, root.urgent.b, 0.12)
               border.width: 1
               border.color: Qt.rgba(root.urgent.r, root.urgent.g, root.urgent.b, 0.45)
 
               ColumnLayout {
+                id: importSecurityColumn
                 anchors.fill: parent
                 anchors.margins: Style.space(8)
                 spacing: 2
